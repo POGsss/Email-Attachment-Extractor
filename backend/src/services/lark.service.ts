@@ -48,6 +48,7 @@ export class LarkService {
 
   /**
    * Exchange authorization code for access token
+   * Uses Lark OAuth 2.0 token endpoint
    */
   static async exchangeCodeForToken(
     code: string,
@@ -56,6 +57,8 @@ export class LarkService {
     redirectUri: string
   ): Promise<{ access_token: string; refresh_token: string; expires_in: number }> {
     try {
+      console.log(`[Lark] Exchanging code for token with appId: ${appId}`);
+      
       const response = await fetch(
         'https://open.larksuite.com/open-apis/authen/v1/access_token',
         {
@@ -73,18 +76,14 @@ export class LarkService {
         }
       );
 
-      if (!response.ok) {
-        const error = await response.json() as { error_description?: string; error?: string };
-        throw createError(
-          `Failed to exchange code for token: ${error.error_description || error.error || 'Unknown error'}`,
-          400
-        );
-      }
-
       const data = await response.json() as any;
+      console.log(`[Lark] Token exchange response:`, { code: data.code, msg: data.msg });
       
-      if (data.code !== 0) {
-        throw createError(`Lark API error: ${data.msg}`, 400);
+      if (!response.ok || data.code !== 0) {
+        throw createError(
+          `Lark OAuth error: ${data.msg || response.statusText}`,
+          response.status || 400
+        );
       }
 
       return {
@@ -93,10 +92,14 @@ export class LarkService {
         expires_in: data.data.expires_in || 7200,
       };
     } catch (error) {
+      console.error('[Lark] Token exchange error:', error);
       if (error instanceof Error && 'statusCode' in error) {
         throw error;
       }
-      throw createError(`Token exchange failed: ${error instanceof Error ? error.message : 'Unknown error'}`, 500);
+      throw createError(
+        `Token exchange failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        500
+      );
     }
   }
 

@@ -1,15 +1,16 @@
 .dashboard-page {
   min-height: 100vh;
-  background: #f5f5f5;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
 .dashboard-header {
   background: white;
   padding: 20px 32px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
   display: flex;
   justify-content: space-between;
   align-items: center;
+  border-bottom: 4px solid #667eea;
 }
 
 .dashboard-header h1 {
@@ -20,7 +21,7 @@
 
 .logout-button {
   padding: 8px 16px;
-  background: #dc3545;
+  background: #667eea;
   color: white;
   border: none;
   border-radius: 6px;
@@ -30,7 +31,7 @@
 }
 
 .logout-button:hover {
-  background: #c82333;
+  background: #5568d3;
 }
 
 .dashboard-content {
@@ -42,9 +43,9 @@
 .filter-section {
   background: white;
   padding: 20px;
-  border-radius: 8px;
+  border-radius: 12px;
   margin-bottom: 24px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
 }
 
 .filter-controls {
@@ -88,9 +89,9 @@
 .emails-section {
   background: white;
   padding: 24px;
-  border-radius: 8px;
+  border-radius: 12px;
   margin-bottom: 24px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
 }
 
 .section-header {
@@ -122,21 +123,21 @@
 }
 
 .select-all-button {
-  background: #6c757d;
+  background: #667eea;
   color: white;
 }
 
 .select-all-button:hover {
-  background: #5a6268;
+  background: #5568d3;
 }
 
 .extract-button {
-  background: #28a745;
+  background: #667eea;
   color: white;
 }
 
 .extract-button:hover:not(:disabled) {
-  background: #218838;
+  background: #5568d3;
 }
 
 .extract-button:disabled {
@@ -151,6 +152,7 @@
   border-radius: 6px;
   margin-bottom: 16px;
   font-size: 14px;
+  border-left: 4px solid #c33;
 }
 
 .loading {
@@ -215,8 +217,8 @@
 
 .results-section {
   background: white;
-  padding: 24px;
-  border-radius: 8px;
+  padding: 12px;
+  box-shadow: 0 10px 40;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 

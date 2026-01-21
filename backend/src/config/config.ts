@@ -15,10 +15,24 @@ export const config = {
   },
   
   // Session Configuration
-  sessionSecret: process.env.SESSION_SECRET || 'change-this-secret-in-production',
+  sessionSecret: process.env.SESSION_SECRET || 'dev-session-secret-change-in-production',
 };
 
-// Validate required environment variables
+// Log configuration in development
+if (config.nodeEnv === 'development') {
+  console.log('Configuration loaded:', {
+    port: config.port,
+    nodeEnv: config.nodeEnv,
+    frontendUrl: config.frontendUrl,
+    lark: {
+      appId: config.lark.appId ? '***' : 'NOT SET',
+      appSecret: config.lark.appSecret ? '***' : 'NOT SET',
+      redirectUri: config.lark.redirectUri,
+    },
+  });
+}
+
+// Validate required environment variables in production
 if (config.nodeEnv === 'production') {
   const requiredVars = ['LARK_APP_ID', 'LARK_APP_SECRET', 'SESSION_SECRET'];
   const missingVars = requiredVars.filter(varName => !process.env[varName]);

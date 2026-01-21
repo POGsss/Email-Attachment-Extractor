@@ -15,11 +15,15 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
     setError(null)
 
     try {
+      console.log('[Login] Initiating OAuth flow')
       const { authUrl } = await apiService.initiateLarkOAuth()
+      console.log('[Login] Redirecting to:', authUrl)
       // Redirect to Lark OAuth page
       window.location.href = authUrl
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to initiate login')
+      const message = err instanceof Error ? err.message : 'Failed to initiate login'
+      console.error('[Login] Error:', message)
+      setError(message)
       setLoading(false)
     }
   }
@@ -33,7 +37,15 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
         </div>
 
         <div className="login-content">
-          {error && <div className="error-message">{error}</div>}
+          {error && (
+            <div className="error-message">
+              <strong>Login Error:</strong>
+              <p>{error}</p>
+              <p style={{ fontSize: '0.9em', marginTop: '8px', opacity: 0.8 }}>
+                Make sure your Lark App ID and Secret are configured correctly in the backend .env file.
+              </p>
+            </div>
+          )}
 
           <button
             className="login-button"

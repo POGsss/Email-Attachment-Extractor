@@ -9,30 +9,34 @@ const router = Router();
  * GET /api/auth/lark-oauth
  * Initiate Lark OAuth flow
  *
- * Required OAuth Scopes (configure in Lark console):
- * - mail:read
- * - mail:read:basic
- *
- * Note: The correct authorize endpoint is `/authen/v1/index`.
+ * Returns the authorization URL for frontend to redirect to
  */
 router.get('/lark-oauth', (req: Request, res: Response, next: NextFunction) => {
   try {
+    console.log('[Auth] Initiating Lark OAuth flow');
+    
     if (!config.lark.appId || !config.lark.appSecret) {
-      return next(createError('Lark OAuth not configured. Please set LARK_APP_ID and LARK_APP_SECRET', 500));
+      return next(
+        createError(
+          'Lark OAuth not configured. Please set LARK_APP_ID and LARK_APP_SECRET in .env',
+          500
+        )
+      );
     }
 
     // Generate state for CSRF protection
     const state = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-    req.session.state = state;
+    (req.session as any).oauthState = state;
 
-    // Build Lark OAuth authorization URL (correct endpoint)
+    // Build Lark OAuth authorization URL
+    // The /authen/v1/index endpoint is the correct OAuth authorization endpoint
     const authUrl = new URL('https://open.larksuite.com/open-apis/authen/v1/index');
     authUrl.searchParams.append('app_id', config.lark.appId);
     authUrl.searchParams.append('redirect_uri', config.lark.redirectUri);
     authUrl.searchParams.append('state', state);
     authUrl.searchParams.append('response_type', 'code');
-    // Scopes may be optional depending on app config, but include them if needed
-    authUrl.searchParams.append('scope', 'mail:read mail:read:basic');
+
+    console.log('[Auth] OAuth URL created:', authUrl.toString());
 
     // Return the URL for the frontend to redirect to
     res.json({
@@ -52,14 +56,18 @@ router.get('/lark-oauth', (req: Request, res: Response, next: NextFunction) => {
 router.get('/callback', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { code, state, error } = req.query;
+    console.log('[Auth] OAuth callback received:', { code: code ? 'present' : 'missing', state: state ? 'present' : 'missing', error });
 
     // Check for OAuth errors
     if (error) {
+      console.error('[Auth] OAuth error:', error);
       return next(createError(`OAuth error: ${error}`, 400));
     }
 
     // Validate state (CSRF protection)
-    if (!state || state !== req.session.state) {
+    const sessionState = (req.session as any).oauthState;
+    if (!state || state !== sessionState) {
+      console.error('[Auth] State mismatch. Expected:', sessionState, 'Got:', state);
       return next(createError('Invalid state parameter. Possible CSRF attack.', 400));
     }
 
@@ -76,27 +84,36 @@ router.get('/callback', async (req: Request, res: Response, next: NextFunction) 
         config.lark.redirectUri
       );
 
-      // Store tokens in session
-      req.session.accessToken = tokenData.access_token;
-      req.session.refreshToken = tokenData.refresh_token;
-      req.session.tokenExpiresAt = Date.now() + (tokenData.expires_in * 1000);
+      console.log('[Auth] Token exchange successful');
 
-      // Try to get user info (optional - depends on Lark API)
-      // For MVP, we'll store basic info
-      req.session.userId = 'lark_user';
-      req.session.userEmail = 'user@lark.com';
+      // Store tokens in session
+      (req.session as any).accessToken = tokenData.access_token;
+      (req.session as any).refreshToken = tokenData.refresh_token;
+      (req.session as any).tokenExpiresAt = Date.now() + (tokenData.expires_in * 1000);
+      (req.session as any).userId = 'lark_user';
+      (req.session as any).userEmail = 'user@larksuite.com';
 
       // Clear state after successful exchange
-      delete req.session.state;
+      delete (req.session as any).oauthState;
 
-      // Redirect to frontend dashboard
-      res.redirect(`${config.frontendUrl}/dashboard`);
+      // Save session before redirect
+      req.session.save((err) => {
+        if (err) {
+          console.error('[Auth] Session save error:', err);
+          return next(createError('Failed to save session', 500));
+        }
+        console.log('[Auth] Session saved, redirecting to dashboard');
+        // Redirect to frontend dashboard
+        res.redirect(`${config.frontendUrl}/dashboard`);
+      });
     } catch (tokenError) {
-      console.error('Token exchange error:', tokenError);
-      return next(createError(
-        `Failed to exchange authorization code: ${tokenError instanceof Error ? tokenError.message : 'Unknown error'}`,
-        500
-      ));
+      console.error('[Auth] Token exchange error:', tokenError);
+      return next(
+        createError(
+          `Failed to exchange authorization code: ${tokenError instanceof Error ? tokenError.message : 'Unknown error'}`,
+          500
+        )
+      );
     }
   } catch (error) {
     next(error);
@@ -108,12 +125,19 @@ router.get('/callback', async (req: Request, res: Response, next: NextFunction) 
  * Check authentication status
  */
 router.get('/status', (req: Request, res: Response) => {
+  const sessionData = req.session as any;
+  const authenticated = !!sessionData.accessToken;
+  
+  console.log('[Auth] Status check:', { authenticated });
+  
   res.json({
-    authenticated: !!req.session.accessToken,
-    user: req.session.accessToken ? {
-      userId: req.session.userId,
-      email: req.session.userEmail,
-    } : null,
+    authenticated,
+    user: authenticated
+      ? {
+          userId: sessionData.userId || 'lark_user',
+          email: sessionData.userEmail || 'user@larksuite.com',
+        }
+      : null,
   });
 });
 

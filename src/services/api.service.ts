@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
 
 // Create axios instance with default config
 const apiClient = axios.create({
@@ -15,6 +15,7 @@ const apiClient = axios.create({
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
+    console.error('[API] Error:', error.response?.status, error.response?.data || error.message)
     if (error.response?.status === 401) {
       // Handle unauthorized - redirect to login
       window.location.href = '/login'
@@ -82,8 +83,13 @@ export const apiService = {
    * Check authentication status
    */
   async checkAuthStatus(): Promise<AuthStatus> {
-    const response = await apiClient.get<AuthStatus>('/auth/status')
-    return response.data
+    try {
+      const response = await apiClient.get<AuthStatus>('/auth/status')
+      return response.data
+    } catch (error) {
+      console.error('[API] Failed to check auth status:', error)
+      return { authenticated: false, user: null }
+    }
   },
 
   /**
